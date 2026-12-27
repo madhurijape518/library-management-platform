@@ -114,16 +114,45 @@
             </div>
             <div class="card" id="members">
                 <h3>Total Members</h3>
-                <div class="number">—</div>
-                <p class="muted">Members summary API not available yet</p>
+                <div class="number" id="totalMembers">Loading...</div>
+                <p class="muted">Registered library members</p>
             </div>
             <div class="card" id="borrowing">
                 <h3>Active Loans</h3>
-                <div class="number">—</div>
-                <p class="muted">Loans summary API not available yet</p>
+                <div class="number" id="activeLoans">Loading...</div>
+                <p class="muted">Books currently borrowed</p>
             </div>
         </section>
 
+        <section class="panel" id="management">
+            <h2>Library Management</h2>
+
+            <h3>Add New Book</h3>
+            <form id="addBookForm">
+                <input type="text" id="bookId" placeholder="Book ID" required>
+                <input type="text" id="bookTitle" placeholder="Book Title" required>
+                <input type="text" id="bookAuthor" placeholder="Author" required>
+                <input type="text" id="bookIsbn" placeholder="ISBN" required>
+                <input type="number" id="bookCopies" placeholder="Total Copies" min="1" value="1" required>
+                <button type="submit">Add Book</button>
+            </form>
+            <p id="bookFormMessage"></p>
+
+            <hr>
+
+            <h3>Add New Member</h3>
+            <form id="addMemberForm">
+                <input type="text" id="memberId" placeholder="Member ID" required>
+                <input type="text" id="memberName" placeholder="Member Name" required>
+                <input type="email" id="memberEmail" placeholder="Email" required>
+                <select id="memberRole">
+                    <option value="Student">Student</option>
+                    <option value="Faculty">Faculty</option>
+                </select>
+                <button type="submit">Add Member</button>
+            </form>
+            <p id="memberFormMessage"></p>
+        </section>
         <section class="panel" id="books">
             <h2>Books Collection</h2>
             <p class="message" id="booksMessage">Loading books...</p>
@@ -179,6 +208,102 @@ async function loadBooks() {
         message.textContent = "Could not load books. Please check the application API.";
     }
 }
+
+document.getElementById("addBookForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const payload = {
+        book_id: document.getElementById("bookId").value,
+        title: document.getElementById("bookTitle").value,
+        author: document.getElementById("bookAuthor").value,
+        isbn: document.getElementById("bookIsbn").value,
+        total_copies: Number(document.getElementById("bookCopies").value)
+    };
+
+    const message = document.getElementById("bookFormMessage");
+
+    try {
+        const response = await fetch("/api/books", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to add book");
+        }
+
+        message.textContent = "Book added successfully!";
+        this.reset();
+        loadBooks();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
+document.getElementById("addMemberForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const payload = {
+        user_id: document.getElementById("memberId").value,
+        name: document.getElementById("memberName").value,
+        email: document.getElementById("memberEmail").value,
+        role: document.getElementById("memberRole").value
+    };
+
+    const message = document.getElementById("memberFormMessage");
+
+    try {
+        const response = await fetch("/api/users", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to add member");
+        }
+
+        message.textContent = "Member added successfully!";
+        this.reset();
+        loadDashboardSummary();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
+
+async function loadDashboardSummary() {
+    try {
+        const [usersResponse, loansResponse] = await Promise.all([
+            fetch("/api/users"),
+            fetch("/api/loans")
+        ]);
+
+        if (!usersResponse.ok || !loansResponse.ok) {
+            throw new Error("Unable to load dashboard summary");
+        }
+
+        const usersData = await usersResponse.json();
+        const loansData = await loansResponse.json();
+
+        document.getElementById("totalMembers").textContent =
+            usersData.count;
+
+        document.getElementById("activeLoans").textContent =
+            loansData.active_count;
+
+    } catch (error) {
+        document.getElementById("totalMembers").textContent = "—";
+        document.getElementById("activeLoans").textContent = "—";
+    }
+}
+
+loadDashboardSummary();
 loadBooks();
 </script>
 </body>
