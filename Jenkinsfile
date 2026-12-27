@@ -58,13 +58,21 @@ pipeline {
             }
         }
 
-        stage('Kubernetes Minikube Deployment') {
+        stage('Export and Transfer Docker Image') {
             steps {
-                echo 'Applying Kubernetes manifests to Minikube cluster...'
+                echo 'Exporting Docker image and transferring to Library server...'
                 sh '''
-                    kubectl apply -f k8s/deployment.yaml
-                    kubectl apply -f k8s/service.yaml
-                    kubectl rollout status deployment/library-deployment --timeout=60s
+                    docker save -o image.tar ${DOCKER_IMAGE_NAME}:${IMAGE_TAG}
+                    scp image.tar library-server:/home/deploy/library-deploy/image.tar
+                '''
+            }
+        }
+
+        stage('Kubernetes K3s Deployment') {
+            steps {
+                echo 'Deploying application to remote K3s cluster...'
+                sh '''
+                    ssh library-server "sudo -n /usr/local/sbin/library-deploy.sh ${IMAGE_TAG}"
                 '''
             }
         }
