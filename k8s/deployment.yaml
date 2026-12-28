@@ -21,10 +21,30 @@ spec:
     spec:
       containers:
       - name: library-app
-        image: library-management-platform:v1.0.0
+        image: library-management-platform:v1.5
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5000
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: library-db-secret
+              key: POSTGRES_DB
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: library-db-secret
+              key: POSTGRES_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: library-db-secret
+              key: POSTGRES_PASSWORD
         resources:
           requests:
             memory: "128Mi"
