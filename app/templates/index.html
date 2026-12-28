@@ -317,7 +317,66 @@
 
         <section class="panel" id="activity">
             <h2>Recent Activity</h2>
-            <p class="message">Library dashboard is ready. Activity history is not available through the current API.</p>
+            <p class="message" id="activityMessage">Loading recent activity...</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Activity</th>
+                        <th>Loan ID</th>
+                        <th>Member ID</th>
+                        <th>Book ID</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="activityTable"></tbody>
+            </table>
+        </section>
+
+        <section class="panel" id="reports">
+            <h2>Library Reports</h2>
+            <p class="message" id="reportsMessage">Loading library reports...</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Report Metric</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody id="reportsTable"></tbody>
+            </table>
+        </section>
+
+        <section class="panel" id="settings">
+            <h2>Application Settings</h2>
+            <table>
+                <tbody>
+                    <tr>
+                        <th>Application</th>
+                        <td>Enterprise Smart Library Management Platform</td>
+                    </tr>
+                    <tr>
+                        <th>Application Version</th>
+                        <td>1.0.0</td>
+                    </tr>
+                    <tr>
+                        <th>Database</th>
+                        <td>PostgreSQL</td>
+                    </tr>
+                    <tr>
+                        <th>Deployment Platform</th>
+                        <td>Kubernetes (K3s)</td>
+                    </tr>
+                    <tr>
+                        <th>Application Replicas</th>
+                        <td>3</td>
+                    </tr>
+                    <tr>
+                        <th>Database Credentials</th>
+                        <td>Managed through Kubernetes environment configuration; credentials are not displayed.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="message">These are informational settings. Server and database configuration changes must be managed through the deployment configuration.</p>
         </section>
     </main>
 </div>
@@ -539,6 +598,129 @@ async function loadLoans() {
     }
 }
 
+async function loadRecentActivity() {
+    const message = document.getElementById("activityMessage");
+    const table = document.getElementById("activityTable");
+
+    try {
+        const response = await fetch("/api/loans");
+        if (!response.ok) throw new Error("Unable to load activity");
+
+        const data = await response.json();
+        const loans = data.loans || [];
+        const activities = [];
+
+        loans.forEach(loan => {
+            if (loan.borrowed_at) {
+                activities.push({
+                    activity: "Book Borrowed",
+                    loan_id: loan.loan_id,
+                    user_id: loan.user_id,
+                    book_id: loan.book_id,
+                    date: loan.borrowed_at
+                });
+            }
+
+            if (loan.returned_at) {
+                activities.push({
+                    activity: "Book Returned",
+                    loan_id: loan.loan_id,
+                    user_id: loan.user_id,
+                    book_id: loan.book_id,
+                    date: loan.returned_at
+                });
+            }
+        });
+
+        activities.sort(
+            (a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
+        );
+
+        table.innerHTML = "";
+
+        activities.forEach(activity => {
+            const row = document.createElement("tr");
+
+            [
+                activity.activity,
+                activity.loan_id,
+                activity.user_id,
+                activity.book_id,
+                activity.date
+            ].forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+        message.textContent = activities.length
+            ? "Showing recent borrowing and return activity."
+            : "No recent activity found.";
+
+    } catch (error) {
+        message.textContent =
+            "Could not load recent activity. Please check the application API.";
+    }
+}
+
+async function loadReports() {
+    const message = document.getElementById("reportsMessage");
+    const table = document.getElementById("reportsTable");
+
+    try {
+        const [booksResponse, usersResponse, loansResponse] = await Promise.all([
+            fetch("/api/books"),
+            fetch("/api/users"),
+            fetch("/api/loans")
+        ]);
+
+        if (!booksResponse.ok || !usersResponse.ok || !loansResponse.ok) {
+            throw new Error("Unable to load library reports");
+        }
+
+        const booksData = await booksResponse.json();
+        const usersData = await usersResponse.json();
+        const loansData = await loansResponse.json();
+
+        const books = booksData.books || [];
+        const users = usersData.users || [];
+        const loans = loansData.loans || [];
+
+        const reports = [
+            ["Total Books", booksData.count ?? books.length],
+            ["Total Members", usersData.count ?? users.length],
+            ["Total Loans", loansData.count ?? loans.length],
+            ["Active Loans", loansData.active_count ?? 0],
+            ["Returned Loans", loans.filter(
+                loan => loan.status === "RETURNED"
+            ).length]
+        ];
+
+        table.innerHTML = "";
+
+        reports.forEach(([label, value]) => {
+            const row = document.createElement("tr");
+
+            [label, value].forEach(item => {
+                const cell = document.createElement("td");
+                cell.textContent = item;
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+        message.textContent = "Library reports loaded successfully.";
+
+    } catch (error) {
+        message.textContent =
+            "Could not load reports. Please check the application API.";
+    }
+}
+
 document.getElementById("borrowForm").addEventListener("submit", async function(event) {
     event.preventDefault();
 
@@ -568,7 +750,9 @@ document.getElementById("borrowForm").addEventListener("submit", async function(
         await Promise.all([
             loadLoans(),
             loadBooks(),
-            loadMembers()
+            loadMembers(),
+            loadRecentActivity(),
+            loadReports()
         ]);
 
     } catch (error) {
@@ -605,7 +789,9 @@ document.getElementById("returnForm").addEventListener("submit", async function(
         await Promise.all([
             loadLoans(),
             loadBooks(),
-            loadMembers()
+            loadMembers(),
+            loadRecentActivity(),
+            loadReports()
         ]);
 
     } catch (error) {
@@ -617,6 +803,8 @@ loadDashboardSummary();
 loadBooks();
 loadMembers();
 loadLoans();
+loadRecentActivity();
+loadReports();
 </script>
 </body>
 </html>
