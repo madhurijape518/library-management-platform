@@ -1,5 +1,5 @@
+
 from flask import Blueprint, request, jsonify
-from database.db import db
 from app.services.library_service import LibraryService
 
 api_bp = Blueprint("api", __name__)
@@ -63,7 +63,7 @@ def add_book():
             "message": "Book added successfully",
             "book": book
         }), 201
-    except ValueError as e:
+    except (ValueError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
 
 
@@ -101,7 +101,7 @@ def return_book():
 
 @api_bp.route("/users", methods=["GET"])
 def list_users():
-    users = list(db.users.values())
+    users = LibraryService.list_users()
     return jsonify({
         "count": len(users),
         "users": users
@@ -110,7 +110,7 @@ def list_users():
 
 @api_bp.route("/loans", methods=["GET"])
 def list_loans():
-    loans = db.loans
+    loans = LibraryService.list_loans()
     return jsonify({
         "count": len(loans),
         "active_count": sum(
