@@ -189,7 +189,7 @@
                 <h3>Total Books</h3>
                 <div class="number" id="totalBooks">Loading...</div>
             </div>
-            <div class="card" id="members">
+            <div class="card">
                 <h3>Total Members</h3>
                 <div class="number" id="totalMembers">Loading...</div>
                 <p class="muted">Registered library members</p>
@@ -243,6 +243,23 @@
                     </tr>
                 </thead>
                 <tbody id="booksTable"></tbody>
+            </table>
+        </section>
+
+        <section class="panel" id="members">
+            <h2>Library Members</h2>
+            <p class="message" id="membersMessage">Loading members...</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Member ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Active Loans</th>
+                    </tr>
+                </thead>
+                <tbody id="membersTable"></tbody>
             </table>
         </section>
 
@@ -348,11 +365,55 @@ document.getElementById("addMemberForm").addEventListener("submit", async functi
         message.textContent = "Member added successfully!";
         this.reset();
         loadDashboardSummary();
+        loadMembers();
     } catch (error) {
         message.textContent = error.message;
     }
 });
 
+
+async function loadMembers() {
+    const message = document.getElementById("membersMessage");
+    const table = document.getElementById("membersTable");
+
+    try {
+        const response = await fetch("/api/users");
+        if (!response.ok) throw new Error("Unable to load members");
+
+        const data = await response.json();
+        const members = data.users || [];
+
+        document.getElementById("totalMembers").textContent =
+            data.count ?? members.length;
+
+        table.innerHTML = "";
+
+        members.forEach(member => {
+            const row = document.createElement("tr");
+
+            [
+                member.user_id,
+                member.name,
+                member.email,
+                member.role,
+                member.active_loans
+            ].forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+        message.textContent = members.length
+            ? "Showing registered library members."
+            : "No members found.";
+    } catch (error) {
+        message.textContent =
+            "Could not load members. Please check the application API.";
+    }
+}
 
 async function loadDashboardSummary() {
     try {
@@ -382,6 +443,7 @@ async function loadDashboardSummary() {
 
 loadDashboardSummary();
 loadBooks();
+loadMembers();
 </script>
 </body>
 </html>
