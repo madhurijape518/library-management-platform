@@ -62,6 +62,16 @@
         .card h3 { font-size: 14px; color: #778198; margin-bottom: 15px; }
         .number { font-size: 30px; font-weight: bold; color: #263d69; }
         .panel { margin-bottom: 25px; }
+
+        /* Separate page views */
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
         .panel h2 { font-size: 19px; margin-bottom: 20px; }
         table { width: 100%; border-collapse: collapse; }
         th, td {
@@ -174,25 +184,26 @@
 <div class="layout">
     <aside class="sidebar">
         <div class="brand">📚 Smart Library</div>
-        <a href="/" class="active">Dashboard</a>
-        <a href="#books">Books</a>
-        <a href="#members">Members</a>
-        <a href="#borrowing">Borrowing</a>
-        <a href="#activity">Recent Activity</a>
-        <a href="#reports">Reports</a>
-        <a href="#settings">Settings</a>
+        <a href="#dashboard" class="active" data-view="dashboard">Dashboard</a>
+        <a href="#books" data-view="books">Books</a>
+        <a href="#members" data-view="members">Members</a>
+        <a href="#borrowing" data-view="borrowing">Borrowing</a>
+        <a href="#activity" data-view="activity">Recent Activity</a>
+        <a href="#reports" data-view="reports">Reports</a>
+        <a href="#settings" data-view="settings">Settings</a>
     </aside>
 
     <main>
         <div class="topbar">
             <div>
-                <h1>Dashboard Overview</h1>
-                <p class="muted">Welcome to your Smart Library Management System</p>
+                <h1 id="pageTitle">Dashboard Overview</h1>
+                <p class="muted" id="pageSubtitle">Welcome to your Smart Library Management System</p>
             </div>
             <div class="profile">Library Admin</div>
         </div>
 
-        <section class="cards">
+                <section class="view active" id="dashboardView">
+<section class="cards">
             <div class="card">
                 <h3>Total Books</h3>
                 <div class="number" id="totalBooks">Loading...</div>
@@ -208,11 +219,12 @@
                 <p class="muted">Books currently borrowed</p>
             </div>
         </section>
+        </section>
 
-        <section class="panel" id="management">
-            <h2>Library Management</h2>
-
-            <h3>Add New Book</h3>
+        <section class="view" id="booksView">
+        <section class="panel" id="bookManagement">
+            <h2>Book Management</h2>
+<h3>Add New Book</h3>
             <form id="addBookForm">
                 <input type="text" id="bookId" placeholder="Book ID" required>
                 <input type="text" id="bookTitle" placeholder="Book Title" required>
@@ -222,23 +234,8 @@
                 <button type="submit">Add Book</button>
             </form>
             <p id="bookFormMessage"></p>
-
-            <hr>
-
-            <h3>Add New Member</h3>
-            <form id="addMemberForm">
-                <input type="text" id="memberId" placeholder="Member ID" required>
-                <input type="text" id="memberName" placeholder="Member Name" required>
-                <input type="email" id="memberEmail" placeholder="Email" required>
-                <select id="memberRole">
-                    <option value="Student">Student</option>
-                    <option value="Faculty">Faculty</option>
-                </select>
-                <button type="submit">Add Member</button>
-            </form>
-            <p id="memberFormMessage"></p>
         </section>
-        <section class="panel" id="books">
+<section class="panel" id="books">
             <h2>Books Collection</h2>
             <p class="message" id="booksMessage">Loading books...</p>
             <table>
@@ -253,8 +250,25 @@
                 <tbody id="booksTable"></tbody>
             </table>
         </section>
+        </section>
 
-        <section class="panel" id="members">
+        <section class="view" id="membersView">
+        <section class="panel" id="memberManagement">
+            <h2>Member Management</h2>
+<h3>Add New Member</h3>
+            <form id="addMemberForm">
+                <input type="text" id="memberId" placeholder="Member ID" required>
+                <input type="text" id="memberName" placeholder="Member Name" required>
+                <input type="email" id="memberEmail" placeholder="Email" required>
+                <select id="memberRole">
+                    <option value="Student">Student</option>
+                    <option value="Faculty">Faculty</option>
+                </select>
+                <button type="submit">Add Member</button>
+            </form>
+            <p id="memberFormMessage"></p>
+        </section>
+<section class="panel" id="members">
             <h2>Library Members</h2>
             <p class="message" id="membersMessage">Loading members...</p>
             <table>
@@ -270,8 +284,10 @@
                 <tbody id="membersTable"></tbody>
             </table>
         </section>
+        </section>
 
-        <section class="panel" id="borrowing">
+        <section class="view" id="borrowingView">
+<section class="panel" id="borrowing">
             <h2>Borrowing Management</h2>
 
             <h3>Borrow a Book</h3>
@@ -314,8 +330,10 @@
                 <tbody id="loansTable"></tbody>
             </table>
         </section>
+        </section>
 
-        <section class="panel" id="activity">
+        <section class="view" id="activityView">
+<section class="panel" id="activity">
             <h2>Recent Activity</h2>
             <p class="message" id="activityMessage">Loading recent activity...</p>
             <table>
@@ -331,8 +349,10 @@
                 <tbody id="activityTable"></tbody>
             </table>
         </section>
+        </section>
 
-        <section class="panel" id="reports">
+        <section class="view" id="reportsView">
+<section class="panel" id="reports">
             <h2>Library Reports</h2>
             <p class="message" id="reportsMessage">Loading library reports...</p>
             <table>
@@ -345,8 +365,10 @@
                 <tbody id="reportsTable"></tbody>
             </table>
         </section>
+        </section>
 
-        <section class="panel" id="settings">
+        <section class="view" id="settingsView">
+<section class="panel" id="settings">
             <h2>Application Settings</h2>
             <table>
                 <tbody>
@@ -378,10 +400,91 @@
             </table>
             <p class="message">These are informational settings. Server and database configuration changes must be managed through the deployment configuration.</p>
         </section>
+        </section>
+
     </main>
 </div>
 
 <script>
+const viewInfo = {
+    dashboard: {
+        element: "dashboardView",
+        title: "Dashboard Overview",
+        subtitle: "Welcome to your Smart Library Management System"
+    },
+    books: {
+        element: "booksView",
+        title: "Books Management",
+        subtitle: "Manage and view the library book collection"
+    },
+    members: {
+        element: "membersView",
+        title: "Members Management",
+        subtitle: "Manage registered library members"
+    },
+    borrowing: {
+        element: "borrowingView",
+        title: "Borrowing Management",
+        subtitle: "Borrow books, return books and view loan history"
+    },
+    activity: {
+        element: "activityView",
+        title: "Recent Activity",
+        subtitle: "View recent borrowing and return transactions"
+    },
+    reports: {
+        element: "reportsView",
+        title: "Library Reports",
+        subtitle: "View library statistics and loan summaries"
+    },
+    settings: {
+        element: "settingsView",
+        title: "Application Settings",
+        subtitle: "View application and deployment information"
+    }
+};
+
+function showView(viewName, updateHistory = false) {
+    const selectedView = viewInfo[viewName] ? viewName : "dashboard";
+    const details = viewInfo[selectedView];
+
+    document.querySelectorAll(".view").forEach(view => {
+        view.classList.toggle("active", view.id === details.element);
+    });
+
+    document.querySelectorAll(".sidebar a[data-view]").forEach(link => {
+        link.classList.toggle("active", link.dataset.view === selectedView);
+    });
+
+    document.getElementById("pageTitle").textContent = details.title;
+    document.getElementById("pageSubtitle").textContent = details.subtitle;
+
+    if (updateHistory && window.location.hash !== "#" + selectedView) {
+        window.history.pushState(
+            {view: selectedView},
+            "",
+            "#" + selectedView
+        );
+    }
+
+    window.scrollTo(0, 0);
+}
+
+document.querySelectorAll(".sidebar a[data-view]").forEach(link => {
+    link.addEventListener("click", function(event) {
+        event.preventDefault();
+        showView(this.dataset.view, true);
+    });
+});
+
+window.addEventListener("popstate", function() {
+    const viewName = window.location.hash.substring(1);
+    showView(viewName, false);
+});
+
+const initialView = window.location.hash.substring(1);
+showView(viewInfo[initialView] ? initialView : "dashboard", false);
+
 async function loadBooks() {
     const message = document.getElementById("booksMessage");
     try {
