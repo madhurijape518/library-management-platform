@@ -81,7 +81,7 @@
             margin: 18px 0 14px;
         }
 
-        #addBookForm, #addMemberForm {
+        #addBookForm, #addMemberForm, #borrowForm, #returnForm {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 14px;
@@ -90,7 +90,9 @@
 
         #addBookForm input,
         #addMemberForm input,
-        #addMemberForm select {
+        #addMemberForm select,
+        #borrowForm input,
+        #returnForm input {
             width: 100%;
             min-width: 0;
             padding: 13px 14px;
@@ -104,13 +106,17 @@
 
         #addBookForm input:focus,
         #addMemberForm input:focus,
-        #addMemberForm select:focus {
+        #addMemberForm select:focus,
+        #borrowForm input:focus,
+        #returnForm input:focus {
             border-color: #4569a8;
             box-shadow: 0 0 0 3px rgba(69, 105, 168, .12);
         }
 
         #addBookForm button,
-        #addMemberForm button {
+        #addMemberForm button,
+        #borrowForm button,
+        #returnForm button {
             width: fit-content;
             min-width: 130px;
             padding: 13px 22px;
@@ -124,7 +130,9 @@
         }
 
         #addBookForm button:hover,
-        #addMemberForm button:hover {
+        #addMemberForm button:hover,
+        #borrowForm button:hover,
+        #returnForm button:hover {
             background: #344f83;
         }
 
@@ -141,11 +149,11 @@
         }
 
         @media (max-width: 750px) {
-            #addBookForm, #addMemberForm {
+            #addBookForm, #addMemberForm, #borrowForm, #returnForm {
                 grid-template-columns: 1fr;
             }
 
-            #addBookForm button, #addMemberForm button {
+            #addBookForm button, #addMemberForm button, #borrowForm button, #returnForm button {
                 width: 100%;
             }
         }
@@ -194,7 +202,7 @@
                 <div class="number" id="totalMembers">Loading...</div>
                 <p class="muted">Registered library members</p>
             </div>
-            <div class="card" id="borrowing">
+            <div class="card">
                 <h3>Active Loans</h3>
                 <div class="number" id="activeLoans">Loading...</div>
                 <p class="muted">Books currently borrowed</p>
@@ -260,6 +268,50 @@
                     </tr>
                 </thead>
                 <tbody id="membersTable"></tbody>
+            </table>
+        </section>
+
+        <section class="panel" id="borrowing">
+            <h2>Borrowing Management</h2>
+
+            <h3>Borrow a Book</h3>
+            <form id="borrowForm">
+                <input type="text" id="borrowUserId"
+                       placeholder="Member ID (e.g. U103)" required>
+                <input type="text" id="borrowBookId"
+                       placeholder="Book ID (e.g. B003)" required>
+                <button type="submit">Borrow Book</button>
+            </form>
+            <p id="borrowMessage" class="message"></p>
+
+            <hr>
+
+            <h3>Return a Book</h3>
+            <form id="returnForm">
+                <input type="text" id="returnUserId"
+                       placeholder="Member ID (e.g. U103)" required>
+                <input type="text" id="returnBookId"
+                       placeholder="Book ID (e.g. B003)" required>
+                <button type="submit">Return Book</button>
+            </form>
+            <p id="returnMessage" class="message"></p>
+
+            <hr>
+
+            <h3>Loan History</h3>
+            <p class="message" id="loansMessage">Loading loans...</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Loan ID</th>
+                        <th>Member ID</th>
+                        <th>Book ID</th>
+                        <th>Borrowed At</th>
+                        <th>Returned At</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="loansTable"></tbody>
             </table>
         </section>
 
@@ -441,9 +493,130 @@ async function loadDashboardSummary() {
     }
 }
 
+async function loadLoans() {
+    const message = document.getElementById("loansMessage");
+    const table = document.getElementById("loansTable");
+
+    try {
+        const response = await fetch("/api/loans");
+        if (!response.ok) throw new Error("Unable to load loan history");
+
+        const data = await response.json();
+        const loans = data.loans || [];
+
+        table.innerHTML = "";
+
+        loans.forEach(loan => {
+            const row = document.createElement("tr");
+
+            [
+                loan.loan_id,
+                loan.user_id,
+                loan.book_id,
+                loan.borrowed_at || "—",
+                loan.returned_at || "—",
+                loan.status
+            ].forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+        document.getElementById("activeLoans").textContent =
+            data.active_count ?? 0;
+
+        message.textContent = loans.length
+            ? "Showing loan history."
+            : "No loan records found.";
+
+    } catch (error) {
+        document.getElementById("activeLoans").textContent = "—";
+        message.textContent =
+            "Could not load loan history. Please check the application API.";
+    }
+}
+
+document.getElementById("borrowForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const payload = {
+        user_id: document.getElementById("borrowUserId").value.trim(),
+        book_id: document.getElementById("borrowBookId").value.trim()
+    };
+
+    const message = document.getElementById("borrowMessage");
+
+    try {
+        const response = await fetch("/api/borrow", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to borrow book");
+        }
+
+        message.textContent = data.message || "Book borrowed successfully!";
+        this.reset();
+
+        await Promise.all([
+            loadLoans(),
+            loadBooks(),
+            loadMembers()
+        ]);
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
+document.getElementById("returnForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const payload = {
+        user_id: document.getElementById("returnUserId").value.trim(),
+        book_id: document.getElementById("returnBookId").value.trim()
+    };
+
+    const message = document.getElementById("returnMessage");
+
+    try {
+        const response = await fetch("/api/return", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to return book");
+        }
+
+        message.textContent = data.message || "Book returned successfully!";
+        this.reset();
+
+        await Promise.all([
+            loadLoans(),
+            loadBooks(),
+            loadMembers()
+        ]);
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
 loadDashboardSummary();
 loadBooks();
 loadMembers();
+loadLoans();
 </script>
 </body>
 </html>
